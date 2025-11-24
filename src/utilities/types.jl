@@ -56,4 +56,5 @@ Base.@kwdef struct Options
     cc_user::Bool = false
     bump_version::Bool = false
     include_yanked::Bool = false
+    only_update_existing::Bool = false
 end

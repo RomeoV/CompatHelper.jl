@@ -170,7 +170,11 @@ function get_url_for_ssh(::GitLab.GitLabAPI, ci::GitLabCI, repo::GitLab.Project)
     return "git@$(ci.clone_hostname):$(repo.path_with_namespace).git"
 end
 
-function continue_with_pr(dep::DepInfo, bump_compat_containing_equality_specifier::Bool)
+function continue_with_pr(
+    dep::DepInfo,
+    bump_compat_containing_equality_specifier::Bool,
+    only_update_existing::Bool,
+)
     # Determine if we need to make a new PR
     if (!isnothing(dep.version_spec) && !isnothing(dep.latest_version)) &&
         dep.latest_version in dep.version_spec
@@ -190,6 +194,16 @@ function continue_with_pr(dep::DepInfo, bump_compat_containing_equality_specifie
         @info(
             "Skipping compat entry because it contains an equality specifier",
             dep.version_verbatim,
+            dep.package.name,
+            dep,
+            dep.latest_version,
+            dep.version_spec,
+        )
+
+        return false
+    elseif only_update_existing && (isnothing(dep.version_verbatim) || isempty(dep.version_verbatim))
+        @info(
+            "Skipping dependency because only_update_existing is true and no compat entry exists",
             dep.package.name,
             dep,
             dep.latest_version,
@@ -234,7 +248,9 @@ function make_pr_for_new_version(
     local_clone_path::AbstractString,
     dep_section::String,
 )
-    if !continue_with_pr(dep, options.bump_compat_containing_equality_specifier)
+    if !continue_with_pr(
+        dep, options.bump_compat_containing_equality_specifier, options.only_update_existing
+    )
         return nothing
     end
 

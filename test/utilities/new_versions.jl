@@ -204,8 +204,8 @@ end
         pass_dep = CompatHelper.DepInfo(
             CompatHelper.Package("PackageA", UUID(1)); latest_version=VersionNumber(1)
         )
-        @test CompatHelper.continue_with_pr(pass_dep, false)
-        @test CompatHelper.continue_with_pr(pass_dep, true)
+        @test CompatHelper.continue_with_pr(pass_dep, false, false)
+        @test CompatHelper.continue_with_pr(pass_dep, true, false)
     end
 
     @testset "latest version in version spec" begin
@@ -214,8 +214,8 @@ end
             latest_version=VersionNumber(1),
             version_spec=CompatHelper.VersionSpec(["0.9", "1.0"]),
         )
-        @test !CompatHelper.continue_with_pr(dep, false)
-        @test !CompatHelper.continue_with_pr(dep, true)
+        @test !CompatHelper.continue_with_pr(dep, false, false)
+        @test !CompatHelper.continue_with_pr(dep, true, false)
     end
 
     @testset "equality specifier" begin
@@ -224,14 +224,45 @@ end
             version_verbatim="= 1.2",
             latest_version=VersionNumber(2),
         )
-        @test !CompatHelper.continue_with_pr(dep, false)
-        @test CompatHelper.continue_with_pr(dep, true)
+        @test !CompatHelper.continue_with_pr(dep, false, false)
+        @test CompatHelper.continue_with_pr(dep, true, false)
     end
 
     @testset "no latest version" begin
         dep = CompatHelper.DepInfo(CompatHelper.Package("PackageA", UUID(1)))
-        @test !CompatHelper.continue_with_pr(dep, false)
-        @test !CompatHelper.continue_with_pr(dep, true)
+        @test !CompatHelper.continue_with_pr(dep, false, false)
+        @test !CompatHelper.continue_with_pr(dep, true, false)
+    end
+
+    @testset "only_update_existing flag" begin
+        @testset "skip dep without existing compat when flag is true" begin
+            dep = CompatHelper.DepInfo(
+                CompatHelper.Package("PackageA", UUID(1));
+                latest_version=VersionNumber(1),
+            )
+            @test !CompatHelper.continue_with_pr(dep, false, true)
+            @test !CompatHelper.continue_with_pr(dep, true, true)
+        end
+
+        @testset "process dep with existing compat when flag is true" begin
+            dep = CompatHelper.DepInfo(
+                CompatHelper.Package("PackageA", UUID(1));
+                latest_version=VersionNumber(2),
+                version_verbatim="1",
+                version_spec=CompatHelper.VersionSpec(["1"]),
+            )
+            @test CompatHelper.continue_with_pr(dep, false, true)
+            @test CompatHelper.continue_with_pr(dep, true, true)
+        end
+
+        @testset "process dep without existing compat when flag is false" begin
+            dep = CompatHelper.DepInfo(
+                CompatHelper.Package("PackageA", UUID(1));
+                latest_version=VersionNumber(1),
+            )
+            @test CompatHelper.continue_with_pr(dep, false, false)
+            @test CompatHelper.continue_with_pr(dep, true, false)
+        end
     end
 end
 
